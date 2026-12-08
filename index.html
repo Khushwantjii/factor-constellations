@@ -1,0 +1,769 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Factor Constellations: an 11-mission browser game that teaches exploratory and confirmatory factor analysis.">
+<title>Factor Constellations</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* Layout: a printed star atlas. Ink linework on pale stone paper, one cobalt accent; green and vermilion only for right and wrong. Flat surfaces, hairline rules. */
+:root{
+  --sky:#f3f3ef; --sky2:#ebece7; --panel:#fafaf8; --panel2:#fafaf8; --line:#d6d8d2;
+  --ink:#16191c; --muted:#666b70; --gold:#2742c9; --teal:#2c7a57; --coral:#c8442e; --violet:#8c929a;
+  --gold-ink:#ffffff; --ok-bg:#e6f0ea; --no-bg:#f6e7e3; --accent-bg:#e8ebf8;
+  --f-display:"Instrument Serif",Georgia,"Times New Roman",serif;
+  --f-body:"Manrope",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+  color-scheme:light;
+}
+html,body{background:var(--sky);color:var(--ink)}
+body{font-family:var(--f-body);font-size:16px;line-height:1.6;min-height:100%;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 64px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--sky)}
+#sky,#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#sky{z-index:0}#fx{z-index:50}
+.bar,main{position:relative;z-index:1}
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;display:flex;align-items:center;gap:10px;flex-wrap:wrap;max-width:1040px;margin:0 auto;padding:14px 0;
+  background:rgba(243,243,239,.92);border-bottom:1px solid var(--line)}
+.brand{font-family:var(--f-display);font-size:1.45rem;display:flex;align-items:center;gap:8px;margin-right:auto;background:none;border:0;color:var(--ink);cursor:pointer;padding:0;line-height:1}
+.brand svg{width:18px;height:18px}
+.chip-stat{font-family:var(--f-mono);font-size:.8rem;border:1px solid var(--line);border-radius:999px;padding:4px 11px;display:flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums;color:var(--muted);background:var(--panel)}
+.chip-stat b{color:var(--ink);font-weight:500}
+.icon-btn{background:var(--panel);border:1px solid var(--line);color:var(--ink);border-radius:999px;width:34px;height:34px;display:grid;place-items:center;cursor:pointer}
+.icon-btn svg{width:16px;height:16px}
+main{max-width:1040px;margin:0 auto}
+button{font:inherit}
+button:focus-visible,[tabindex]:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+h1,h2,h3{font-family:var(--f-display);font-weight:400;text-wrap:balance;line-height:1.1;margin:0;letter-spacing:-.005em}
+p{margin:0}
+.eyebrow{font-family:var(--f-mono);font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+/* map */
+.hero{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.7fr);align-items:center;gap:32px;padding-block:44px 30px}
+.hero-text{display:grid;gap:18px;min-width:0}
+.hero h1{font-size:clamp(2.8rem,7.5vw,5rem);line-height:.98}
+.hero h1 span{display:block;font-style:italic;color:var(--gold)}
+.hero p.lead{color:var(--muted);max-width:56ch;font-size:1.05rem}
+.orrery{width:100%;max-width:320px;justify-self:center}
+.orrery svg{width:100%;height:auto;display:block}
+.ring{transform-origin:160px 160px;animation:spin linear infinite}
+.r1{animation-duration:38s}.r2{animation-duration:22s;animation-direction:reverse}.r3{animation-duration:12s}.r4{animation-duration:90s}
+@media (max-width:720px){.hero{grid-template-columns:1fr;padding-block:28px 22px}.orrery{max-width:190px;grid-row:1}}
+.rankrow{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+.rank{font-family:var(--f-display);font-size:1.25rem}
+.prog{flex:1 1 200px;max-width:380px;height:4px;background:var(--line);border-radius:99px;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--ink);transition:width .8s ease}
+.cta-row{display:flex;gap:10px;flex-wrap:wrap}
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-block:8px 28px}
+.how div{padding:16px 18px 16px 0;font-size:.92rem;color:var(--muted)}
+.how div+div{border-left:1px solid var(--line);padding-left:18px}
+@media (max-width:700px){.how div+div{border-left:0;border-top:1px solid var(--line);padding-left:0}}
+.how b{color:var(--ink);display:block;font-family:var(--f-display);font-weight:400;font-size:1.2rem;margin-bottom:2px}
+.divider{display:flex;align-items:baseline;justify-content:space-between;gap:14px;margin:0 0 14px}
+.divider span{font-family:var(--f-display);font-size:1.6rem}
+.divider::after{content:"11 missions \00b7  33 stars";font-family:var(--f-mono);font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.missions{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
+.mcard{position:relative;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 18px 16px;color:var(--ink);cursor:pointer;display:grid;gap:8px;min-width:0;overflow:hidden;
+  transition:border-color .2s ease,transform .2s ease}
+.mcard:hover{border-color:var(--ink);transform:translateY(-2px)}
+.mcard .mini{position:absolute;right:4px;top:4px;width:118px;height:88px}
+.mcard .num{font-family:var(--f-mono);font-size:.72rem;letter-spacing:.12em;color:var(--muted)}
+.mcard h3{font-size:1.45rem;padding-right:84px}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{font-size:.74rem;border:1px solid var(--line);border-radius:99px;padding:1px 9px;color:var(--muted)}
+.stars{display:flex;gap:3px}
+.stars svg{width:16px;height:16px}
+.mcard.boss{background:var(--ink);border-color:var(--ink);color:var(--sky)}
+.mcard.boss .num,.mcard.boss .tag{color:#a9adb2;border-color:#3a3f44}
+/* level */
+.lv-head{display:grid;gap:10px;padding-block:22px 16px}
+.lv-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.back{background:none;border:1px solid var(--line);color:var(--muted);border-radius:99px;padding:5px 13px;cursor:pointer}
+.back:hover{color:var(--ink);border-color:var(--ink)}
+.lv-head h1{font-size:clamp(2rem,5vw,3rem)}
+.dots{display:flex;gap:5px;margin-left:auto}
+.dots i{width:26px;height:3px;border-radius:9px;background:var(--line);transition:background .3s}
+.dots i.done{background:var(--ink)}.dots i.now{background:var(--gold)}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:clamp(18px,3.2vw,32px);display:grid;gap:18px;animation:rise .45s ease both;min-width:0}
+.q{font-size:clamp(1.5rem,3vw,2rem)}
+.sub{color:var(--muted);max-width:66ch}
+.body p{max-width:66ch}
+.body p+p{margin-top:10px}
+.kind{justify-self:start;display:inline-flex;align-items:center;gap:6px;font-family:var(--f-mono);font-size:.7rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.kind.play{color:var(--gold)}.kind.learn{color:var(--teal)}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px}
+.opt{background:var(--sky);border:1px solid var(--line);color:var(--ink);border-radius:12px;padding:13px 16px;text-align:left;cursor:pointer;transition:border-color .15s,background .15s,transform .15s;min-width:0}
+.opt:hover:not(:disabled){border-color:var(--ink);transform:translateY(-1px)}
+.opt:disabled{cursor:default}
+.opt.ok{border-color:var(--teal);background:var(--ok-bg);animation:pop .4s ease}
+.opt.no{border-color:var(--coral);background:var(--no-bg);animation:shake .4s ease;opacity:.75}
+.btn{background:var(--ink);color:var(--sky);border:1px solid var(--ink);border-radius:99px;padding:11px 22px;font-weight:600;cursor:pointer;transition:background .15s,transform .15s}
+.btn:hover{background:var(--gold);border-color:var(--gold);transform:translateY(-1px)}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.btn.ghost:hover{border-color:var(--ink);background:transparent}
+.btn:disabled{opacity:.4;cursor:default;transform:none}
+.fb{border-radius:14px;padding:14px 16px;display:grid;gap:10px;animation:rise .35s ease both;border:1px solid;background:var(--panel)}
+.fb.ok{border-color:var(--teal);background:var(--ok-bg)}
+.fb.no{border-color:var(--coral);background:var(--no-bg)}
+.fb .tt{font-family:var(--f-display);font-size:1.35rem}
+.fb.ok .tt{color:var(--teal)}.fb.no .tt{color:var(--coral)}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;align-items:start}
+.panel{background:var(--sky);border:1px solid var(--line);border-radius:12px;padding:14px;min-width:0}
+.heat-wrap{overflow-x:auto}
+.heat{display:grid;grid-template-columns:64px repeat(6,minmax(40px,1fr));gap:2px;min-width:330px;font-family:var(--f-mono);font-size:.78rem}
+.heat div{padding:7px 2px;text-align:center;border-radius:4px}
+.heat .lab{color:var(--muted);text-align:left;padding-left:4px}
+.heat .hd{color:var(--muted)}
+.chips{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px}
+.gchip{display:flex;align-items:center;gap:10px;background:var(--sky);border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:10px 12px;cursor:pointer;text-align:left;transition:border-color .15s,background .15s}
+.gchip .sw{width:14px;height:14px;border-radius:50%;border:1.5px solid var(--violet);flex:none}
+.gchip.a{border-color:var(--gold);background:var(--accent-bg)}.gchip.a .sw{background:var(--gold);border-color:var(--gold)}
+.gchip.b{border-color:var(--teal);background:var(--ok-bg)}.gchip.b .sw{background:var(--teal);border-color:var(--teal)}
+.cline{stroke-dasharray:300;stroke-dashoffset:300;animation:draw 1.2s ease forwards}
+.hbar{height:28px;background:var(--sky2);border-radius:6px;overflow:hidden;display:flex}
+.hbar i{display:flex;align-items:center;justify-content:center;font-family:var(--f-mono);font-size:.76rem;color:#fff;font-style:normal;transition:width .9s cubic-bezier(.2,.8,.2,1);white-space:nowrap;overflow:hidden}
+.big{font-family:var(--f-mono);font-size:clamp(2.2rem,6.5vw,3.4rem);font-weight:500;line-height:1;font-variant-numeric:tabular-nums}
+.pill{display:inline-block;border-radius:99px;padding:2px 12px;font-weight:600;font-size:.85rem}
+input[type=range]{width:100%;accent-color:var(--gold);height:28px}
+.tower{display:grid;grid-template-columns:minmax(0,1fr) 170px;gap:18px;align-items:end}
+@media (max-width:560px){.tower{grid-template-columns:1fr}}
+.blocks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.blk{background:var(--sky);border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:12px 6px;cursor:pointer;font-family:var(--f-mono);transition:transform .15s,opacity .2s,border-color .15s}
+.blk:hover:not(:disabled){transform:translateY(-2px);border-color:var(--gold)}
+.blk:disabled{opacity:.25;cursor:default}
+.tube{position:relative;height:320px;border:1.5px solid var(--ink);border-top:0;border-radius:0 0 14px 14px;background:var(--sky);overflow:hidden;margin-inline:auto;width:116px}
+.tube .seg{position:absolute;left:5px;right:5px;border-radius:4px;display:grid;place-items:center;font-family:var(--f-mono);font-size:.7rem;color:#fff;animation:drop .5s cubic-bezier(.3,1.4,.5,1) both}
+.kline{position:absolute;left:0;right:0;border-top:1.5px dashed var(--coral)}
+.kline span{position:absolute;right:4px;top:-19px;font-family:var(--f-mono);font-size:.66rem;color:var(--coral)}
+.clouds{display:flex;gap:16px;flex-wrap:wrap}
+.cloud{display:grid;gap:6px;justify-items:center;text-align:center;flex:1 1 150px}
+.cloud canvas{width:150px;height:150px;background:var(--panel);border-radius:50%;border:1px solid var(--line)}
+.gauge{position:relative;height:6px;border-radius:99px;background:linear-gradient(90deg,#e4b9ae 0 20%,#ece3cf 20% 40%,#e2e2dc 40% 60%,#cfe0d5 60% 80%,#a9cdb8 80%);margin-top:26px}
+.gauge b{position:absolute;top:-28px;transform:translateX(-50%);font-family:var(--f-mono);font-size:.76rem;font-weight:500;background:var(--ink);color:var(--sky);padding:1px 7px;border-radius:5px}
+.gauge b::after{content:"";position:absolute;left:50%;bottom:-5px;margin-left:-4px;border:4px solid transparent;border-top-color:var(--ink)}.gauge b.edge{transform:translateX(-8px)}.gauge b.edge::after{left:8px}
+.gscale{display:flex;justify-content:space-between;font-family:var(--f-mono);font-size:.68rem;color:var(--muted);margin-top:4px}
+.go-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.go{border-radius:12px;padding:13px;font-weight:700;letter-spacing:.06em;cursor:pointer;border:1px solid;background:var(--panel)}
+.go.y{color:var(--teal);border-color:var(--teal)}.go.y:hover:not(:disabled){background:var(--ok-bg)}
+.go.n{color:var(--coral);border-color:var(--coral)}.go.n:hover:not(:disabled){background:var(--no-bg)}
+.go:disabled{opacity:.4;cursor:default}
+.jars{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;align-items:end}
+.jar{height:150px;border:1.5px solid var(--ink);border-top:0;border-radius:0 0 12px 12px;position:relative;overflow:hidden;background:var(--panel)}
+.jar i{position:absolute;left:0;right:0;bottom:0;height:0;transition:height 1s cubic-bezier(.2,.9,.2,1)}
+.jar span{position:absolute;left:50%;transform:translateX(-50%);bottom:6px;font-family:var(--f-mono);font-size:.72rem;color:var(--ink);background:rgba(250,250,248,.9);border-radius:4px;padding:0 4px}
+.jar span:empty{display:none}
+.jlab{text-align:center;font-family:var(--f-mono);font-size:.7rem;color:var(--muted)}
+.plot{width:100%;height:auto;display:block;max-width:100%}
+.plot text{font-family:var(--f-mono);fill:var(--muted);font-size:12px}
+.pt{cursor:pointer}
+.meter{height:6px;border-radius:99px;background:var(--sky2);overflow:hidden}
+.meter i{display:block;height:100%;background:var(--gold);transition:width .15s}
+.ltab{width:100%;border-collapse:collapse;font-family:var(--f-mono);font-size:.84rem;font-variant-numeric:tabular-nums}
+.ltab th,.ltab td{padding:6px 8px;text-align:center;border-bottom:1px solid var(--line)}
+.ltab th{color:var(--muted);font-weight:500}
+.ltab td:first-child,.ltab th:first-child{text-align:left;font-family:var(--f-body)}
+.hi{color:var(--gold);font-weight:600}
+.rowbtn{display:grid;grid-template-columns:minmax(0,1fr) 64px 64px;gap:6px;align-items:center;width:100%;background:var(--sky);border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:9px 12px;cursor:pointer;text-align:left;font-variant-numeric:tabular-nums}
+.rowbtn span:not(:first-child){font-family:var(--f-mono);text-align:center}
+.rowbtn:hover:not(:disabled){border-color:var(--ink)}
+.rowbtn.no{border-color:var(--coral);animation:shake .4s}.rowbtn.ok{border-color:var(--teal);background:var(--ok-bg)}
+.diag{background:var(--sky);border:1px solid var(--line);border-radius:14px;padding:10px;cursor:pointer;transition:border-color .15s,transform .15s;color:var(--ink)}
+.diag:hover:not(:disabled){border-color:var(--ink);transform:translateY(-2px)}
+.diag.ok{border-color:var(--teal);background:var(--ok-bg)}.diag.no{border-color:var(--coral);animation:shake .4s}
+.slots{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}
+.slot{min-height:52px;border:1px dashed var(--violet);border-radius:10px;padding:8px 12px;display:flex;align-items:center;gap:8px;color:var(--muted);font-size:.9rem}
+.slot.filled{border-style:solid;border-color:var(--teal);color:var(--ink);background:var(--ok-bg);animation:pop .4s}
+.slot b{font-family:var(--f-mono);font-weight:500;color:var(--gold)}
+.pool{display:flex;flex-wrap:wrap;gap:8px}
+.card-step{background:var(--sky);border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:10px 14px;cursor:pointer;transition:transform .15s,border-color .15s}
+.card-step:hover{transform:translateY(-1px);border-color:var(--ink)}
+.card-step.no{border-color:var(--coral);animation:shake .4s}
+.done-wrap{display:grid;gap:18px;justify-items:center;text-align:center;padding-block:10px}
+.done-wrap h1{font-size:clamp(2.2rem,6vw,3.4rem)}
+.bigstars{display:flex;gap:14px}
+.bigstars svg{width:54px;height:54px;opacity:.15;transform:scale(.6);transition:opacity .3s,transform .5s cubic-bezier(.3,1.6,.5,1)}
+.bigstars svg.on{opacity:1;transform:scale(1)}
+.recap{text-align:left;display:grid;gap:10px;max-width:640px;width:100%}
+.recap h3{font-size:1.5rem}
+.recap ul{padding:0;margin:0;display:grid;gap:0;border-top:1px solid var(--line)}
+.recap li{list-style:none;padding:10px 0;border-bottom:1px solid var(--line)}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(16px);background:var(--ink);color:var(--sky);font-family:var(--f-mono);font-size:.85rem;padding:9px 18px;border-radius:99px;z-index:60;opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;white-space:nowrap}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.timer{height:3px;background:var(--line);border-radius:9px;overflow:hidden}
+.timer i{display:block;height:100%;background:var(--gold);width:100%}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.03)}100%{transform:scale(1)}}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-3px)}80%{transform:translateX(3px)}}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes drop{from{transform:translateY(-340px)}to{transform:none}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (max-width:480px){.bar{gap:8px}.brand{font-size:1.2rem}.chip-stat{font-size:.72rem;padding:3px 8px}.icon-btn{width:30px;height:30px}}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+
+<canvas id="sky" aria-hidden="true"></canvas>
+<canvas id="fx" aria-hidden="true"></canvas>
+<header class="bar">
+  <button class="brand" id="home" aria-label="Back to the star map">
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2l2.6 6.6L21 9.3l-5 4.4 1.6 6.8L12 17l-5.6 3.5L8 13.7 3 9.3l6.4-.7z" fill="#2742c9"/></svg>
+    Factor Constellations
+  </button>
+  <span class="chip-stat" title="Stars earned"><b id="st-stars">0</b>/33 stars</span>
+  <span class="chip-stat" title="Experience points"><b id="st-xp">0</b> XP</span>
+  <button class="icon-btn" id="mute" aria-label="Mute sound" title="Sound on/off"></button>
+</header>
+<main id="app" aria-live="polite"></main>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+// ---------- state ----------
+const S = { stars: {}, xp: 0, muted: false };
+function load(){ try { const d = JSON.parse(localStorage.getItem('fc-state') || 'null'); if (d) Object.assign(S, d); } catch (e) {} }
+function save(){ try { localStorage.setItem('fc-state', JSON.stringify(S)); } catch (e) {} }
+const totalStars = () => Object.values(S.stars).reduce((a, b) => a + b, 0);
+const RANKS = [[0,'Stargazer'],[6,'Correlation Cadet'],[13,'Loading Navigator'],[21,'Rotation Pilot'],[29,'Factor Astronomer']];
+const rankOf = n => RANKS.filter(r => n >= r[0]).pop()[1];
+const fmt = v => (v < 0 ? '−' : '') + Math.abs(v).toFixed(2).replace(/^0/, '');
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// ---------- sound (Web Audio, synthesised) ----------
+const Snd = {
+  ctx: null,
+  init(){ if (!this.ctx){ const AC = window.AudioContext || window.webkitAudioContext; if (AC) try { this.ctx = new AC(); } catch(e){} } if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume(); },
+  tone(f, d, type, g, t0, slide){
+    if (S.muted || !this.ctx) return;
+    const c = this.ctx, t = c.currentTime + (t0 || 0), o = c.createOscillator(), v = c.createGain();
+    o.type = type || 'sine'; o.frequency.setValueAtTime(f, t);
+    if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + d);
+    v.gain.setValueAtTime(0.0001, t); v.gain.exponentialRampToValueAtTime(g || 0.12, t + 0.012); v.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    o.connect(v).connect(c.destination); o.start(t); o.stop(t + d + 0.05);
+  },
+  noise(d, f0, f1, g){
+    if (S.muted || !this.ctx) return;
+    const c = this.ctx, t = c.currentTime, n = Math.floor(c.sampleRate * d), buf = c.createBuffer(1, n, c.sampleRate), data = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) data[i] = Math.random() * 2 - 1;
+    const src = c.createBufferSource(), bp = c.createBiquadFilter(), v = c.createGain();
+    src.buffer = buf; bp.type = 'bandpass'; bp.Q.value = 1.2; bp.frequency.setValueAtTime(f0, t); bp.frequency.exponentialRampToValueAtTime(f1, t + d);
+    v.gain.setValueAtTime(0.0001, t); v.gain.exponentialRampToValueAtTime(g, t + d * 0.3); v.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    src.connect(bp).connect(v).connect(c.destination); src.start(t); src.stop(t + d);
+  },
+  blip(){ this.tone(880, 0.06, 'square', 0.04); },
+  tick(p){ this.tone(p || 1300, 0.025, 'square', 0.025); },
+  ok(){ [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => this.tone(f, 0.2, 'triangle', 0.11, i * 0.07)); this.tone(2093, 0.3, 'sine', 0.04, 0.3); },
+  no(){ this.tone(220, 0.3, 'sawtooth', 0.06, 0, 98); this.tone(233, 0.3, 'square', 0.025, 0, 104); },
+  star(i){ this.tone(988 + i * 247, 0.35, 'sine', 0.09); this.tone(1976 + i * 494, 0.25, 'triangle', 0.03, 0.05); },
+  whoosh(){ this.noise(0.45, 300, 2600, 0.14); },
+  drop(i){ this.tone(520 - i * 40, 0.14, 'triangle', 0.13, 0, 180); this.noise(0.08, 200, 120, 0.06); },
+  fanfare(){ const seq = [523.25, 659.25, 783.99, 1046.5]; seq.forEach((f, i) => this.tone(f, 0.22, 'square', 0.05, i * 0.11)); [523.25, 659.25, 783.99, 1046.5].forEach(f => this.tone(f, 0.9, 'triangle', 0.06, 0.5)); this.noise(0.6, 4000, 9000, 0.03); }
+};
+document.addEventListener('pointerdown', () => Snd.init(), { once: false });
+document.addEventListener('keydown', () => Snd.init());
+
+// ---------- background star field ----------
+(function sky(){
+  const cv = document.getElementById('sky'), cx = cv.getContext('2d'); let W, H, stars = [], shoot = null, nextShoot = 3000;
+  function size(){ const d = devicePixelRatio || 1; W = innerWidth; H = innerHeight; cv.width = W * d; cv.height = H * d; cx.setTransform(d, 0, 0, d, 0, 0);
+    stars = Array.from({ length: Math.round(W * H / 9000) }, () => ({ x: Math.random() * W, y: Math.random() * H, r: Math.random() * 1.1 + 0.3, p: Math.random() * 6.28, s: 0.4 + Math.random() * 1.2, c: Math.random() < .08 ? '39,66,201' : '22,25,28' })); }
+  function draw(t){
+    cx.fillStyle = '#f3f3ef'; cx.fillRect(0, 0, W, H);
+    const px = W * 0.88, py = -H * 0.06, rot = t * 0.000018;
+    cx.strokeStyle = 'rgba(22,25,28,.055)'; cx.lineWidth = 1;
+    for (let r = 130; r < Math.hypot(W, H) * 1.1; r += 130){ cx.beginPath(); cx.arc(px, py, r, 0, 6.283); cx.stroke(); }
+    for (let i = 0; i < 24; i++){ const a = rot + i * Math.PI / 12; cx.beginPath(); cx.moveTo(px, py); cx.lineTo(px + Math.cos(a) * 3000, py + Math.sin(a) * 3000); cx.stroke(); }
+    cx.strokeStyle = 'rgba(39,66,201,.16)'; cx.setLineDash([2, 7]); cx.beginPath(); cx.arc(px, py, 650, 0, 6.283); cx.stroke(); cx.setLineDash([]);
+    for (const st of stars){ const a = 0.12 + 0.4 * (0.5 + 0.5 * Math.sin(st.p + t * 0.001 * st.s)); cx.fillStyle = `rgba(${st.c},${a})`; cx.beginPath(); cx.arc(st.x, st.y, st.r, 0, 6.283); cx.fill(); }
+    if (!reduce){
+      if (!shoot && t > nextShoot){ shoot = { x: Math.random() * W * .7, y: Math.random() * H * .35, t0: t }; nextShoot = t + 6000 + Math.random() * 7000; }
+      if (shoot){ const f = (t - shoot.t0) / 1000; if (f > 1) shoot = null; else { const x = shoot.x + f * 300, y = shoot.y + f * 130, g = cx.createLinearGradient(x - 110, y - 48, x, y);
+        g.addColorStop(0, 'rgba(22,25,28,0)'); g.addColorStop(1, `rgba(22,25,28,${(1 - f) * .55})`); cx.strokeStyle = g; cx.lineWidth = 1.2; cx.beginPath(); cx.moveTo(x - 110, y - 48); cx.lineTo(x, y); cx.stroke(); } }
+      requestAnimationFrame(draw); }
+  }
+  size(); addEventListener('resize', () => { size(); if (reduce) draw(0); }); requestAnimationFrame(draw);
+})();
+
+// ---------- confetti ----------
+const FX = (function(){
+  const cv = document.getElementById('fx'), cx = cv.getContext('2d'); let parts = [], running = false;
+  function size(){ const d = devicePixelRatio || 1; cv.width = innerWidth * d; cv.height = innerHeight * d; cx.setTransform(d, 0, 0, d, 0, 0); }
+  size(); addEventListener('resize', size);
+  const cols = ['#2742c9', '#2c7a57', '#c8442e', '#16191c', '#8c929a', '#6b83e6'];
+  function burst(n, x, y){ if (reduce) return; x = x ?? innerWidth / 2; y = y ?? innerHeight / 2.5;
+    for (let i = 0; i < n; i++){ const a = Math.random() * 6.283, v = 3 + Math.random() * 7; parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 4, r: 3 + Math.random() * 4, c: cols[i % cols.length], life: 60 + Math.random() * 50, rot: Math.random() * 6, star: Math.random() < 0.35 }); }
+    if (!running){ running = true; requestAnimationFrame(step); } }
+  function starPath(x, y, r){ cx.beginPath(); for (let i = 0; i < 10; i++){ const rr = i % 2 ? r * 0.45 : r, a = -Math.PI / 2 + i * Math.PI / 5; cx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } cx.closePath(); }
+  function step(){ cx.clearRect(0, 0, innerWidth, innerHeight);
+    parts = parts.filter(p => p.life > 0);
+    for (const p of parts){ p.vy += 0.18; p.vx *= 0.99; p.x += p.vx; p.y += p.vy; p.life--; p.rot += 0.1; cx.globalAlpha = Math.min(1, p.life / 30); cx.fillStyle = p.c;
+      if (p.star) { starPath(p.x, p.y, p.r * 1.6); cx.fill(); } else { cx.save(); cx.translate(p.x, p.y); cx.rotate(p.rot); cx.fillRect(-p.r, -p.r / 2, p.r * 2, p.r); cx.restore(); } }
+    cx.globalAlpha = 1; if (parts.length) requestAnimationFrame(step); else { running = false; cx.clearRect(0, 0, innerWidth, innerHeight); } }
+  return { burst };
+})();
+
+// ---------- helpers ----------
+function h(tag, attrs, ...kids){
+  const e = document.createElement(tag);
+  for (const k in (attrs || {})){ const v = attrs[k];
+    if (k === 'class') e.className = v; else if (k === 'html') e.innerHTML = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (v !== false && v != null) e.setAttribute(k, v === true ? '' : v); }
+  kids.flat().forEach(c => { if (c != null) e.append(c instanceof Node ? c : document.createTextNode(c)); });
+  return e;
+}
+function svg(markup, cls, vb){ const d = document.createElement('div'); d.innerHTML = `<svg class="${cls || 'plot'}" viewBox="${vb}" role="img">${markup}</svg>`; return d.firstChild; }
+const starSVG = (on, col) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.6 6.6L21 9.3l-5 4.4 1.6 6.8L12 17l-5.6 3.5L8 13.7 3 9.3l6.4-.7z" fill="${on ? (col || '#2742c9') : 'none'}" stroke="${on ? (col || '#2742c9') : '#9a9ea3'}" stroke-width="1.5" stroke-linejoin="round"/></svg>`;
+let toastT; function toast(msg){ const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 1500); }
+const app = document.getElementById('app');
+function updateStats(){ document.getElementById('st-stars').textContent = totalStars(); document.getElementById('st-xp').textContent = S.xp.toLocaleString(); }
+function muteIcon(){ document.getElementById('mute').innerHTML = S.muted
+  ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M22 9l-6 6M16 9l6 6"/></svg>'
+  : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 5L6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 010 7M18.5 5.5a9 9 0 010 13"/></svg>';
+  document.getElementById('mute').setAttribute('aria-label', S.muted ? 'Turn sound on' : 'Mute sound'); }
+document.getElementById('mute').addEventListener('click', () => { S.muted = !S.muted; save(); muteIcon(); if (!S.muted){ Snd.init(); Snd.blip(); } });
+document.getElementById('home').addEventListener('click', () => { Snd.blip(); renderMap(); });
+
+// ---------- shared data (exam questionnaire, N = 250) ----------
+const Q = ['Worry about failing', 'Nervous before a test', 'Mind goes blank', 'Make a study timetable', 'Revise regularly', 'Submit on time'];
+const R = [[1,.66,.63,.22,.18,.25],[.66,1,.60,.26,.22,.29],[.63,.60,1,.19,.15,.22],[.22,.26,.19,1,.64,.62],[.18,.22,.15,.64,1,.60],[.25,.29,.22,.62,.60,1]];
+const EIG = [2.92, 1.59, .40, .40, .36, .33];
+const PA = [1.31, 1.17, 1.08, 1.00];
+const UNROT = [[.676,.479],[.689,.408],[.612,.445],[.661,-.475],[.611,-.496],[.655,-.398]];
+const ROT = [[.82,.13],[.78,.18],[.75,.10],[.14,.80],[.10,.78],[.20,.74]];
+
+// ---------- level runner ----------
+let run = null;
+function clearRun(){ if (run){ (run.timers || []).forEach(clearTimeout); (run.rafs || []).forEach(cancelAnimationFrame); run.timers = []; run.rafs = []; } }
+function later(fn, ms){ const id = setTimeout(fn, ms); run && run.timers.push(id); return id; }
+
+function openLevel(i){ clearRun(); run = { i, step: 0, errors: 0, pts: 0, combo: 0, timers: [], rafs: [] }; Snd.blip(); renderLevel(); scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' }); }
+function renderLevel(){
+  clearRun();
+  const L = LV[run.i], st = L.steps[run.step];
+  app.innerHTML = '';
+  const dots = h('div', { class: 'dots', 'aria-label': `Step ${run.step + 1} of ${L.steps.length}` }, L.steps.map((_, k) => h('i', { class: k < run.step ? 'done' : k === run.step ? 'now' : '' })));
+  app.append(h('div', { class: 'lv-head' },
+    h('div', { class: 'lv-top' }, h('button', { class: 'back', onclick: () => { Snd.blip(); renderMap(); } }, '← Star map'), h('span', { class: 'eyebrow' }, L.boss ? 'Final mission' : `Mission ${run.i + 1}`), dots),
+    h('h1', null, L.title)));
+  const stage = h('section', { class: 'stage' }); const fb = h('div', { class: 'feedback' });
+  app.append(stage, h('div', { style: 'height:12px' }), fb);
+  const ctx = makeCtx(stage, fb);
+  if (st.kind === 'learn') renderLearn(st, stage, ctx);
+  else if (st.kind === 'quiz') renderQuiz(st, stage, ctx);
+  else { stage.append(h('span', { class: 'kind play' }, '★ Challenge')); st.build(stage, ctx); }
+}
+function makeCtx(stage, fb){
+  return {
+    stage,
+    good(explain, pts){ run.combo++; const m = run.combo >= 5 ? 3 : run.combo >= 3 ? 2 : 1, g = (pts || 100) * m; S.xp += g; run.pts += g; save(); updateStats();
+      Snd.ok(); toast(`+${g} XP` + (m > 1 ? `  ·  streak ×${m}` : '')); const r = stage.getBoundingClientRect(); FX.burst(28, r.left + r.width / 2, Math.max(80, r.top + 60));
+      showFb(fb, 'ok', pick(['Brilliant!', 'Spot on!', 'Correct!', 'Nailed it!', 'Stellar!']), explain, true); },
+    bad(hint){ run.errors++; run.combo = 0; Snd.no(); showFb(fb, 'no', 'Not quite', hint || 'Try another option.', false); },
+    finish(title, msg){ Snd.star(2); showFb(fb, 'ok', title, msg, true); },
+    award(pts){ run.combo++; const m = run.combo >= 5 ? 3 : run.combo >= 3 ? 2 : 1, g = pts * m; S.xp += g; run.pts += g; save(); updateStats(); toast(`+${g} XP` + (m > 1 ? `  ·  streak ×${m}` : '')); },
+    miss(){ run.errors++; run.combo = 0; },
+    next
+  };
+}
+const pick = a => a[Math.floor(Math.random() * a.length)];
+function showFb(fb, kind, title, html, cont){
+  fb.innerHTML = '';
+  const box = h('div', { class: 'fb ' + kind }, h('div', { class: 'tt' }, title), h('div', { html }));
+  if (cont){ const b = h('button', { class: 'btn', onclick: next }, run.step + 1 < LV[run.i].steps.length ? 'Continue →' : 'Finish mission ★'); box.append(h('div', null, b)); later(() => b.focus({ preventScroll: true }), 50);
+    later(() => box.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'nearest' }), 80); }
+  fb.append(box);
+}
+function next(){ Snd.blip(); run.step++; if (run.step >= LV[run.i].steps.length) complete(); else { renderLevel(); scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' }); } }
+
+function renderLearn(st, stage, ctx){
+  stage.append(h('span', { class: 'kind learn' }, '◆ Learn'), h('h2', { class: 'q' }, st.title));
+  if (st.body) stage.append(h('div', { class: 'body', html: st.body }));
+  if (st.build) st.build(stage, ctx);
+  stage.append(h('div', null, h('button', { class: 'btn', onclick: () => next() }, st.cta || 'Got it →')));
+}
+function renderQuiz(st, stage, ctx){
+  stage.append(h('span', { class: 'kind play' }, '★ Question'), h('h2', { class: 'q' }, st.q));
+  if (st.sub) stage.append(h('p', { class: 'sub', html: st.sub }));
+  if (st.visual) stage.append(st.visual());
+  const box = h('div', { class: 'opts' });
+  const order = st.opts.map((o, k) => k); if (st.shuffle !== false) order.sort(() => Math.random() - 0.5);
+  order.forEach(k => { const b = h('button', { class: 'opt', onclick: () => {
+      if (k === st.ans){ b.classList.add('ok'); box.querySelectorAll('.opt').forEach(x => x.disabled = true); ctx.good(st.explain, st.pts || 100); }
+      else { b.classList.add('no'); b.disabled = true; ctx.bad(st.hints && st.hints[k] ? st.hints[k] : st.hint); } } }, st.opts[k]); box.append(b); });
+  stage.append(box);
+}
+
+function complete(){
+  clearRun();
+  const L = LV[run.i], stars = run.errors === 0 ? 3 : run.errors <= 2 ? 2 : 1;
+  S.stars[L.id] = Math.max(S.stars[L.id] || 0, stars); save(); updateStats();
+  app.innerHTML = '';
+  const bs = h('div', { class: 'bigstars', 'aria-label': `${stars} of 3 stars` }); for (let k = 0; k < 3; k++){ const w = h('div', { html: starSVG(true) }); bs.append(w.firstChild); }
+  const nextI = run.i + 1 < LV.length ? run.i + 1 : null;
+  app.append(h('section', { class: 'stage' }, h('div', { class: 'done-wrap' },
+    h('span', { class: 'eyebrow' }, L.boss ? 'Final mission complete' : `Mission ${run.i + 1} complete`),
+    h('h1', { style: 'font-size:clamp(1.8rem,5vw,2.8rem)' }, stars === 3 ? 'Perfect constellation!' : stars === 2 ? 'Great work!' : 'Mission complete!'),
+    bs,
+    h('p', { class: 'mono', style: 'color:var(--muted)' }, `+${run.pts} XP  ·  ${run.errors} slip${run.errors === 1 ? '' : 's'}  ·  rank: ${rankOf(totalStars())}`),
+    h('div', { class: 'recap' }, h('h3', null, 'What you just learned'), h('ul', null, L.recap.map(r => h('li', { html: r })))),
+    h('div', { class: 'row', style: 'justify-content:center' },
+      nextI !== null ? h('button', { class: 'btn', onclick: () => openLevel(nextI) }, `Next: ${LV[nextI].title} →`) : null,
+      h('button', { class: 'btn ghost', onclick: () => openLevel(run.i) }, 'Replay'),
+      h('button', { class: 'btn ghost', onclick: () => { Snd.blip(); renderMap(); } }, 'Star map')))));
+  scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+  Snd.fanfare(); FX.burst(160);
+  bs.querySelectorAll('svg').forEach((s, k) => { if (k < stars) later(() => { s.classList.add('on'); Snd.star(k); }, 500 + k * 380); });
+}
+
+// ---------- map ----------
+const ORRERY = `<svg viewBox="0 0 320 320" aria-hidden="true">
+  
+  <circle cx="160" cy="160" r="150" fill="none" stroke="#2742c9" stroke-opacity=".35"/>
+  <circle cx="160" cy="160" r="143" fill="none" stroke="#2742c9" stroke-opacity=".2" stroke-dasharray="1 5"/>
+  ${Array.from({ length: 36 }, (_, i) => { const a = i * Math.PI / 18, r1 = i % 3 ? 146 : 140; return `<line x1="${160 + Math.cos(a) * r1}" y1="${160 + Math.sin(a) * r1}" x2="${160 + Math.cos(a) * 150}" y2="${160 + Math.sin(a) * 150}" stroke="#2742c9" stroke-opacity=".5"/>`; }).join('')}
+  <g class="ring r1"><ellipse cx="160" cy="160" rx="118" ry="118" fill="none" stroke="#2c7a57" stroke-opacity=".45"/><circle cx="278" cy="160" r="9" fill="#2c7a57"/><circle cx="278" cy="160" r="15" fill="none" stroke="#2c7a57" stroke-opacity=".4"/></g>
+  <g class="ring r2"><ellipse cx="160" cy="160" rx="84" ry="84" fill="none" stroke="#8c929a" stroke-opacity=".5" stroke-dasharray="4 4"/><circle cx="160" cy="76" r="7" fill="#8c929a"/></g>
+  <g class="ring r3"><ellipse cx="160" cy="160" rx="52" ry="52" fill="none" stroke="#c8442e" stroke-opacity=".55"/><circle cx="108" cy="160" r="5" fill="#c8442e"/></g>
+  <g class="ring r4"><ellipse cx="160" cy="160" rx="135" ry="40" fill="none" stroke="#2742c9" stroke-opacity=".35" transform="rotate(-24 160 160)"/></g>
+  <circle cx="160" cy="160" r="22" fill="none" stroke="#2742c9" stroke-opacity=".35"/><circle cx="160" cy="160" r="10" fill="#2742c9"/>
+  <g fill="#16191c"><circle cx="40" cy="60" r="1.6"/><circle cx="290" cy="40" r="1.2"/><circle cx="270" cy="290" r="1.6"/><circle cx="30" cy="260" r="1.2"/></g>
+</svg>`;
+function miniConst(seed){ let x = seed * 9301 + 49297; const r = () => (x = (x * 9301 + 49297) % 233280) / 233280;
+  const pts = Array.from({ length: 5 }, () => [10 + r() * 100, 10 + r() * 70]);
+  return `<svg class="mini" viewBox="0 0 120 90" aria-hidden="true">${pts.slice(1).map((p, k) => `<line x1="${pts[k][0]}" y1="${pts[k][1]}" x2="${p[0]}" y2="${p[1]}" stroke="#2742c9" stroke-width="1.1" opacity=".75"/>`).join('')}${pts.map((p, k) => `<circle cx="${p[0]}" cy="${p[1]}" r="${k ? 5 : 7}" fill="#2742c9" opacity=".18"/><circle cx="${p[0]}" cy="${p[1]}" r="${k ? 2.2 : 3}" fill="#16191c"/>`).join('')}</svg>`; }
+function renderMap(){
+  clearRun(); app.innerHTML = '';
+  const n = totalStars(), firstOpen = LV.findIndex(L => !S.stars[L.id]);
+  app.append(h('section', { class: 'hero' }, h('div', { class: 'hero-text' },
+    h('span', { class: 'eyebrow' }, 'PSY8103P · a game about factor analysis'),
+    h('h1', { html: 'Factor <span>Constellations</span>' }),
+    h('p', { class: 'lead' }, 'Six exam questions are scattered across the sky like stars. Somewhere in their correlations hide two constellations. Work through eleven missions to find them, test them, rotate them into focus and name them.'),
+    h('div', { class: 'rankrow' }, h('span', { class: 'rank' }, `Rank: ${rankOf(n)}`), h('div', { class: 'prog', 'aria-label': `${n} of 33 stars` }, h('i', { style: `width:${n / 33 * 100}%` })), h('span', { class: 'mono', style: 'color:var(--muted)' }, `${n}/33 ★`)),
+    h('div', { class: 'cta-row' }, h('button', { class: 'btn', onclick: () => openLevel(firstOpen < 0 ? 0 : firstOpen) }, firstOpen < 0 ? 'Play again from Mission 1' : firstOpen === 0 ? 'Start Mission 1 →' : `Continue: Mission ${firstOpen + 1} →`))), h('div', { class: 'orrery', html: ORRERY })));
+  app.append(h('div', { class: 'how' },
+    h('div', null, h('b', null, 'Learn, then play'), 'Each mission mixes short teaching cards with hands-on challenges.'),
+    h('div', null, h('b', null, 'Earn stars'), 'No slips = 3 stars. One or two slips = 2. You can replay any mission.'),
+    h('div', null, h('b', null, 'Build streaks'), 'Three right in a row doubles your XP; five in a row triples it.'),
+    h('div', null, h('b', null, 'Sound on'), 'Tap the speaker to mute. Every mission uses the same exam data (N = 250).')));
+  app.append(h('div', { class: 'divider', 'aria-hidden': 'true' }, h('span', null, 'Missions')));
+  const grid = h('div', { class: 'missions' });
+  LV.forEach((L, i) => { const s = S.stars[L.id] || 0;
+    const c = h('button', { class: 'mcard' + (L.boss ? ' boss' : ''), onclick: () => openLevel(i), 'aria-label': `${L.boss ? 'Final mission' : 'Mission ' + (i + 1)}: ${L.title}, ${s} of 3 stars` },
+      h('div', { html: miniConst(i + 3) }).firstChild,
+      h('span', { class: 'num' }, L.boss ? 'FINAL' : `M${String(i + 1).padStart(2, '0')}`),
+      h('h3', null, L.title),
+      h('div', { class: 'tags' }, L.concepts.map(t => h('span', { class: 'tag' }, t))),
+      h('div', { class: 'stars', html: [0, 1, 2].map(k => starSVG(k < s, L.boss ? '#c8442e' : null)).join('') }));
+    grid.append(c); });
+  app.append(grid);
+  updateStats();
+}
+
+// ---------- custom challenge builders ----------
+function heatmap(){
+  const g = h('div', { class: 'heat' }); g.append(h('div', { class: 'hd' }, ''));
+  for (let j = 0; j < 6; j++) g.append(h('div', { class: 'hd' }, 'Q' + (j + 1)));
+  R.forEach((row, i) => { g.append(h('div', { class: 'lab' }, 'Q' + (i + 1)));
+    row.forEach((v, j) => g.append(h('div', { style: i === j ? 'background:#e4e5e0;color:#9a9ea3' : `background:rgba(39,66,201,${(v * v * 1.6).toFixed(2)});color:${v > .5 ? '#ffffff' : '#16191c'}` }, i === j ? '—' : fmt(v)))); });
+  return h('div', { class: 'heat-wrap' }, g);
+}
+function buildGroups(el, ctx){
+  el.append(h('h2', { class: 'q' }, 'Which questions shine together?'),
+    h('p', { class: 'sub' }, 'Bright cells are strong correlations. Tap each question to drop it into the blue or the green constellation (tap again to switch).'), heatmap());
+  const grp = [0, 0, 0, 0, 0, 0], chips = h('div', { class: 'chips' });
+  Q.forEach((q, i) => { const b = h('button', { class: 'gchip', onclick: () => { grp[i] = (grp[i] + 1) % 3; b.className = 'gchip' + (grp[i] === 1 ? ' a' : grp[i] === 2 ? ' b' : ''); Snd.tick(grp[i] === 1 ? 1100 : grp[i] === 2 ? 1500 : 800); } },
+    h('span', { class: 'sw' }), h('span', null, h('b', null, `Q${i + 1} `), q)); chips.append(b); });
+  const out = h('div');
+  const chk = h('button', { class: 'btn', onclick: () => {
+    if (grp.includes(0)){ toast('Place every question first'); Snd.blip(); return; }
+    const ok = grp[0] === grp[1] && grp[1] === grp[2] && grp[3] === grp[4] && grp[4] === grp[5] && grp[0] !== grp[3];
+    if (!ok) return ctx.bad('Look at the bright blocks: which three questions correlate .60 or more with each other?');
+    chk.disabled = true; chips.querySelectorAll('button').forEach(b => b.disabled = true);
+    const ca = grp[0] === 1 ? '#2742c9' : '#2c7a57', cb = grp[0] === 1 ? '#2c7a57' : '#2742c9';
+    const P = [[70, 70], [150, 40], [130, 120], [260, 60], [340, 40], [320, 125]];
+    const lines = [[0, 1], [1, 2], [2, 0], [3, 4], [4, 5], [5, 3]].map(([a, b], k) => `<line class="cline" style="animation-delay:${k * .15}s" x1="${P[a][0]}" y1="${P[a][1]}" x2="${P[b][0]}" y2="${P[b][1]}" stroke="${a < 3 ? ca : cb}" stroke-width="2.5"/>`).join('');
+    const st = P.map((p, k) => `<circle cx="${p[0]}" cy="${p[1]}" r="7" fill="${k < 3 ? ca : cb}"><animate attributeName="r" values="4;9;7" dur=".6s" begin="${k * .1}s" fill="freeze"/></circle><text x="${p[0]}" y="${p[1] + 26}" text-anchor="middle">Q${k + 1}</text>`).join('');
+    out.append(svg(lines + st + `<text x="100" y="160" text-anchor="middle" style="fill:${ca}">Factor A</text><text x="300" y="160" text-anchor="middle" style="fill:${cb}">Factor B</text>`, 'plot', '0 0 410 170'));
+    Snd.whoosh();
+    ctx.good('Questions 1–3 correlate .60–.66 with each other, and so do 4–6, while links across the groups are weak (.15–.29). Two clusters suggest <b>two hidden factors</b> behind the answers. Finding these clusters is exactly what factor analysis does.', 150);
+  } }, 'Check my constellations');
+  el.append(chips, h('div', null, chk), out);
+}
+function loadingSlider(el){
+  const val = h('div', { class: 'big' }, '.82'), sq = h('div', { class: 'mono' }), bar = h('i', { style: 'background:var(--gold)' }), rest = h('i', { style: 'background:transparent' }), lab = h('span', { class: 'pill' });
+  const inp = h('input', { type: 'range', id: 'ld-slider', min: -100, max: 100, value: 82, 'aria-label': 'Loading value' });
+  let last = 0;
+  function upd(){ const v = inp.value / 100, s = v * v; val.textContent = fmt(v); sq.innerHTML = `${fmt(v)} × ${fmt(v)} = <b class="hi">${fmt(s)}</b> → the factor explains <b>${Math.round(s * 100)}%</b> of this question`;
+    bar.style.width = (s * 100) + '%'; bar.textContent = s > .12 ? Math.round(s * 100) + '%' : '';
+    const a = Math.abs(v); lab.textContent = a >= .7 ? 'Strong marker' : a >= .4 ? 'Belongs to the factor' : 'Weak — doesn’t really belong'; lab.style.background = a >= .7 ? 'var(--teal)' : a >= .4 ? 'var(--gold)' : 'var(--line)'; lab.style.color = a >= .4 ? 'var(--sky)' : 'var(--ink)';
+    if (v < 0) lab.textContent += ' (reverse direction)';
+    const now = Date.now(); if (now - last > 60){ Snd.tick(600 + a * 1200); last = now; } }
+  inp.addEventListener('input', upd); upd();
+  el.append(h('div', { class: 'panel', style: 'display:grid;gap:12px' }, h('label', { for: 'ld-slider', class: 'eyebrow' }, 'Drag the loading of Q1 on Factor A'), inp, h('div', { class: 'row' }, val, lab), sq, h('div', { class: 'hbar' }, bar, rest)));
+}
+function buildQuickfire(el, ctx){
+  const items = [.85, .45, .12, -.72, .38, .64]; let k = 0, right = 0, tmr;
+  const cat = v => Math.abs(v) >= .7 ? 0 : Math.abs(v) >= .4 ? 1 : 2;
+  el.append(h('h2', { class: 'q' }, 'Rapid fire: sort the loadings'), h('p', { class: 'sub' }, 'Seven seconds each. Judge by size; a minus sign only means the reverse direction.'));
+  const cnt = h('span', { class: 'mono', style: 'color:var(--muted)' }), num = h('div', { class: 'big', style: 'text-align:center;padding:10px 0' }), bar = h('i'), tim = h('div', { class: 'timer' }, bar);
+  const labels = ['Strong (≥ .70)', 'Belongs (.40–.69)', 'Weak (< .40)'];
+  const btns = labels.map((t, c) => h('button', { class: 'opt', style: 'text-align:center', onclick: () => answer(c) }, t));
+  el.append(h('div', { class: 'panel', style: 'display:grid;gap:12px' }, cnt, num, tim, h('div', { class: 'opts' }, btns)));
+  function show(){ cnt.textContent = `Loading ${k + 1} of ${items.length}  ·  ${right} right`; num.textContent = fmt(items[k]); num.style.animation = 'none'; void num.offsetWidth; num.style.animation = 'pop .4s';
+    btns.forEach(b => { b.disabled = false; b.classList.remove('ok', 'no'); });
+    bar.style.transition = 'none'; bar.style.width = '100%'; void bar.offsetWidth; bar.style.transition = 'width 7s linear'; bar.style.width = '0%';
+    tmr = later(() => answer(-1), 7000); }
+  function answer(c){ clearTimeout(tmr); btns.forEach(b => b.disabled = true); const good = c === cat(items[k]);
+    if (good){ right++; btns[c].classList.add('ok'); Snd.star(k % 4); ctx.award(50); }
+    else { if (c >= 0) btns[c].classList.add('no'); btns[cat(items[k])].classList.add('ok'); Snd.no(); ctx.miss(); if (c < 0) toast('Time!'); }
+    k++; if (k < items.length) later(show, 900); else later(() => { cnt.textContent = `${right} of ${items.length} right`; ctx.finish(`${right} / ${items.length} sorted`, 'Loadings of .70+ are strong markers, .40–.69 belong, and under .40 are weak. <b>−.72 is strong</b>: the sign only says the item runs in the reverse direction (like “I stay calm in exams” on an anxiety factor).'); }, 900); }
+  show();
+}
+function communalityVis(el){
+  const a = h('i', { style: 'background:var(--gold);width:0' }, '.67 from Factor A'), b = h('i', { style: 'background:var(--teal);width:0' }), c = h('i', { style: 'background:#d6d8d2;color:var(--ink);width:0' }, 'unique .31');
+  el.append(h('div', { class: 'panel', style: 'display:grid;gap:12px' },
+    h('div', { class: 'mono', style: 'font-size:1.15rem', html: 'Q1: <span class="hi">.82²</span> + <span style="color:var(--teal);font-weight:700">.13²</span> = .67 + .02 = <b class="hi">.69</b>' }),
+    h('div', { class: 'hbar', style: 'height:40px' }, a, b, c),
+    h('p', { class: 'sub' }, 'Blue: share from Factor A. Thin green: Factor B (.02). Grey: the part unique to this question, its own wording plus error.')));
+  later(() => { a.style.width = '67%'; b.style.width = '2%'; c.style.width = '31%'; Snd.whoosh(); }, 300);
+}
+function h2Bars(){
+  const H2 = [.69, .64, .57, .66, .62, .59], w = h('div', { class: 'panel', style: 'display:grid;gap:8px' });
+  H2.forEach((v, i) => w.append(h('div', { style: 'display:grid;grid-template-columns:110px minmax(0,1fr) 44px;gap:8px;align-items:center' }, h('span', null, `Q${i + 1}`), h('div', { class: 'hbar', style: 'height:16px' }, h('i', { style: `background:var(--teal);width:${v * 100}%` })), h('span', { class: 'mono' }, fmt(v)))));
+  return w;
+}
+function buildTower(el, ctx){
+  const sq = [.50, .54, .45, .49, .43, .51], H = 320, MAX = 3.2; let sum = 0, done = 0, crossed = false;
+  el.append(h('h2', { class: 'q' }, 'Build Factor 1’s eigenvalue'), h('p', { class: 'sub' }, 'Each block is one question’s squared loading on Factor 1 in the initial solution, the one whose eigenvalues go into the scree plot. Drop all six into the tube. The dashed line is 1 unit: one question’s worth.'));
+  const tube = h('div', { class: 'tube' }), total = h('div', { class: 'big', style: 'font-size:2.4rem;text-align:center' }, '0.00');
+  const kl = h('div', { class: 'kline', style: `bottom:${H / MAX}px` }, h('span', null, 'Kaiser line = 1')); tube.append(kl);
+  const blocks = h('div', { class: 'blocks' });
+  const cols = ['#2742c9', '#5068d8', '#2742c9', '#5068d8', '#2742c9', '#5068d8'];
+  sq.forEach((v, i) => { const b = h('button', { class: 'blk', onclick: () => {
+      b.disabled = true; const seg = h('div', { class: 'seg', style: `bottom:${sum / MAX * H}px;height:${v / MAX * H - 2}px;background:${cols[i]}` }, `Q${i + 1}`); tube.append(seg);
+      sum = Math.round((sum + v) * 100) / 100; done++; Snd.drop(done); total.textContent = sum.toFixed(2);
+      if (!crossed && sum > 1){ crossed = true; later(() => { toast('Past the Kaiser line!'); Snd.star(1); }, 300); }
+      if (done === 6) later(() => ctx.good('Eigenvalue of Factor 1 = <b>2.92</b>. Six questions bring 6 units of variance; this factor captures 2.92 of them (<b>48.6%</b>), almost three questions’ worth, so it easily clears the Kaiser line. (PAF later strips out unique variance, so its Factor 1 keeps a little less: 2.55.)', 150), 550);
+    } }, h('div', null, `Q${i + 1}`), h('b', null, v.toFixed(2))); blocks.append(b); });
+  el.append(h('div', { class: 'tower' }, h('div', { style: 'display:grid;gap:14px' }, blocks, h('p', { class: 'sub' }, 'Communality adds squares across one question; the eigenvalue adds them down one factor.')), h('div', { style: 'display:grid;gap:8px' }, total, tube, h('div', { class: 'jlab' }, 'units of variance'))));
+}
+function cloudCanvas(stretch){
+  const cv = h('canvas', { width: 300, height: 300, 'aria-hidden': 'true' }), cx = cv.getContext('2d'), slot = run ? run.rafs.push(0) - 1 : -1;
+  const pts = Array.from({ length: 90 }, () => { if (!stretch){ const a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * 105; return [Math.cos(a) * r, Math.sin(a) * r, Math.random() * 6]; }
+    const u = (Math.random() * 2 - 1) * 120, v = (Math.random() + Math.random() + Math.random() - 1.5) * 26, t = -0.75; return [u * Math.cos(t) - v * Math.sin(t), u * Math.sin(t) + v * Math.cos(t), Math.random() * 6]; });
+  function draw(t){ cx.clearRect(0, 0, 300, 300); for (const p of pts){ const j = reduce ? 0 : Math.sin(t / 700 + p[2]) * 2.5; cx.fillStyle = stretch ? '#2c7a57' : '#8c929a'; cx.beginPath(); cx.arc(150 + p[0] + j, 150 + p[1] - j, 3.4, 0, 6.283); cx.fill(); }
+    if (!reduce && cv.isConnected){ const id = requestAnimationFrame(draw); if (run && slot >= 0) run.rafs[slot] = id; } }
+  requestAnimationFrame(draw); return cv;
+}
+function buildGate(el, ctx){
+  const sets = [
+    { name: 'Dataset A: 8 hobby questions, N = 180', shape: false, bart: 'χ²(28) = 31.2, p = .31', kmo: .41, go: false, why: 'Bartlett is non-significant, so the cloud is still a sphere: the questions barely correlate. KMO .41 is unacceptable. Nothing to factor.' },
+    { name: 'Dataset B: our 6 exam questions, N = 250', shape: true, bart: 'χ²(15) = 596.5, p < .001', kmo: .76, go: true, why: 'Bartlett is significant (the cloud is stretched) and KMO .76 is middling, above the .60 bar. Go ahead.' },
+    { name: 'Dataset C: 20 mixed items, N = 2,000', shape: true, bart: 'χ²(190) = 905.4, p < .001', kmo: .47, go: false, why: 'A trap! Bartlett is significant, but with N = 2,000 it nearly always is. KMO .47 is below .50: the correlations are not mainly shared. Stop.' }];
+  let k = 0, right = 0;
+  el.append(h('h2', { class: 'q' }, 'Gatekeeper: may these datasets be factor-analysed?'), h('p', { class: 'sub' }, 'Read the cloud, Bartlett’s test and KMO, then wave each dataset through or stop it.'));
+  const holder = h('div'); el.append(holder);
+  function show(){ holder.innerHTML = ''; const d = sets[k];
+    const kp = (d.kmo - .4) / .6 * 100, gauge = h('div', { class: 'gauge' }, h('b', { class: kp < 12 ? 'edge' : '', style: `left:${kp}%` }, `KMO ${fmt(d.kmo)}`));
+    const msg = h('div');
+    const btns = [h('button', { class: 'go y', onclick: () => ans(true) }, 'GO →'), h('button', { class: 'go n', onclick: () => ans(false) }, 'STOP ✕')];
+    holder.append(h('div', { class: 'panel', style: 'display:grid;gap:14px;animation:rise .4s both' },
+      h('div', { class: 'row', style: 'justify-content:space-between' }, h('b', null, d.name), h('span', { class: 'mono', style: 'color:var(--muted)' }, `${k + 1} / 3`)),
+      h('div', { class: 'grid2' }, h('div', { class: 'cloud' }, cloudCanvas(d.shape), h('span', { class: 'mono', style: 'color:var(--muted);font-size:.8rem' }, 'scores of two items')),
+        h('div', { style: 'display:grid;gap:12px;align-content:start' }, h('div', null, h('span', { class: 'eyebrow' }, 'Bartlett’s test'), h('div', { class: 'mono', style: 'font-size:1.05rem' }, d.bart)),
+          h('div', null, h('span', { class: 'eyebrow' }, 'KMO'), gauge, h('div', { class: 'gscale' }, h('span', null, '.40'), h('span', null, '.60'), h('span', null, '.80'), h('span', null, '1.0'))))),
+      h('div', { class: 'go-row' }, btns), msg));
+    function ans(g){ btns.forEach(b => b.disabled = true); const ok = g === d.go;
+      if (ok){ right++; ctx.award(80); Snd.ok(); } else { ctx.miss(); Snd.no(); }
+      msg.append(h('div', { class: 'fb ' + (ok ? 'ok' : 'no') }, h('div', { class: 'tt' }, ok ? (d.go ? 'Through the gate!' : 'Correctly stopped!') : 'Not this time'), h('div', null, d.why),
+        h('div', null, h('button', { class: 'btn', onclick: () => { k++; if (k < sets.length){ Snd.blip(); show(); } else { holder.querySelectorAll('.btn').forEach(b => b.remove()); ctx.finish(`${right} / 3 judged correctly`, 'Bartlett asks <b>whether</b> the questions correlate at all; KMO asks whether the correlation is mainly <b>shared</b>. You need both: Bartlett significant and KMO ≥ .60.'); } } }, k + 1 < sets.length ? 'Next dataset →' : 'Done')))); }
+  }
+  show();
+}
+function buildWring(el, ctx){
+  let k = 0, left = 6; const cols = ['#2742c9', '#2c7a57', '#a3a8ae', '#b4b8bc', '#c3c6c9', '#cfd2d4'];
+  el.append(h('h2', { class: 'q' }, 'Wring the towel: extract the factors'), h('p', { class: 'sub' }, 'The pool holds all 6 units of variance in our questions. Each pull extracts the factor that grabs the most of what is left.'));
+  const poolI = h('i', { style: 'background:linear-gradient(90deg,#8c929a,#2c7a57);width:100%' }, '6.00 units left');
+  const jars = h('div', { class: 'jars' }), labs = h('div', { class: 'jars', style: 'align-items:start' });
+  EIG.forEach((v, i) => { jars.append(h('div', { class: 'jar' }, h('i', { style: `background:${cols[i]}` }), h('span', null, ''))); labs.append(h('div', { class: 'jlab' }, `F${i + 1}`)); });
+  const btn = h('button', { class: 'btn', onclick: pull }, 'Pull factor 1');
+  const note = h('p', { class: 'sub' });
+  el.append(h('div', { class: 'panel', style: 'display:grid;gap:14px' }, h('span', { class: 'eyebrow' }, 'Variance pool'), h('div', { class: 'hbar', style: 'height:36px' }, poolI), jars, labs, h('div', { class: 'row' }, btn, note)));
+  function pull(){ const v = EIG[k], jar = jars.children[k]; Snd.whoosh(); later(() => Snd.drop(k), 250);
+    jar.querySelector('i').style.height = (v / 3.1 * 100) + '%'; jar.querySelector('span').textContent = v.toFixed(2);
+    left = Math.round((left - v) * 100) / 100; poolI.style.width = (left / 6 * 100) + '%'; poolI.textContent = left > .6 ? left.toFixed(2) + ' units left' : '';
+    k++; note.textContent = k === 1 ? 'The first pull grabs the most: 2.92.' : k === 2 ? 'The second takes the biggest piece of what was left, not all of it.' : k < 6 ? 'Each later pull gets less…' : '';
+    if (k < 6) btn.textContent = `Pull factor ${k + 1}`; else { btn.disabled = true; later(() => ctx.good('All six factors are out, and their eigenvalues add up to exactly <b>6</b>, the total variance. Factor 2 took 1.59, not 6 − 2.92: the leftover 3.08 is shared by factors 2–6. When to stop pulling is the next mission: retention.', 120), 900); } }
+}
+function buildScree(el, ctx){
+  el.append(h('h2', { class: 'q' }, 'Scree summit: tap the LAST factor worth keeping'), h('p', { class: 'sub' }, 'Find the elbow, where the cliff turns into rubble (“scree”). The dashed line is Kaiser’s eigenvalue = 1.'));
+  const W = 520, Hh = 300, x0 = 60, y0 = 260, top = 30, sx = (W - 130) / 5, sy = v => y0 - v / 3.2 * (y0 - top);
+  let m = `<line x1="${x0}" y1="${top}" x2="${x0}" y2="${y0}" stroke="#9a9ea3"/><line x1="${x0}" y1="${y0}" x2="${W - 20}" y2="${y0}" stroke="#9a9ea3"/>`;
+  [0, 1, 2, 3].forEach(v => m += `<text x="${x0 - 10}" y="${sy(v) + 4}" text-anchor="end">${v}</text>`);
+  m += `<line x1="${x0}" y1="${sy(1)}" x2="${W - 20}" y2="${sy(1)}" stroke="#c8442e" stroke-dasharray="6 5"/><text x="${W - 22}" y="${sy(1) - 8}" text-anchor="end" style="fill:#c8442e">eigenvalue = 1</text>`;
+  m += `<polyline fill="none" stroke="#2742c9" stroke-width="3" points="${EIG.map((v, i) => `${x0 + 30 + i * sx},${sy(v)}`).join(' ')}"/>`;
+  EIG.forEach((v, i) => m += `<text x="${x0 + 30 + i * sx}" y="${y0 + 22}" text-anchor="middle">F${i + 1}</text><circle class="pt" data-i="${i}" tabindex="0" role="button" aria-label="Factor ${i + 1}, eigenvalue ${v}" cx="${x0 + 30 + i * sx}" cy="${sy(v)}" r="9" fill="#f3f3ef" stroke="#2742c9" stroke-width="3"/><text x="${x0 + 30 + i * sx + (i === 1 ? 16 : 0)}" y="${sy(v) - (i === 1 ? 6 : 16)}" text-anchor="${i === 1 ? 'start' : 'middle'}">${v.toFixed(2)}</text>`);
+  const s = svg(m, 'plot', `0 0 ${W} ${Hh}`); el.append(h('div', { class: 'panel' }, s));
+  let solved = false;
+  s.querySelectorAll('.pt').forEach(c => { const go = () => { if (solved) return; const i = +c.dataset.i;
+      if (i === 1){ solved = true; c.setAttribute('fill', '#2c7a57'); s.querySelectorAll('.pt').forEach(p => { if (+p.dataset.i < 2) p.setAttribute('fill', '#2c7a57'); });
+        ctx.good('Factor 2 is the last point before the elbow and the last above the Kaiser line. <b>Keep 2 factors.</b> Factors 3–6 are the scree: small, similar, unimportant.', 120); }
+      else { c.setAttribute('stroke', '#c8442e'); ctx.bad(i === 2 ? 'Factor 3 IS the elbow. Keep the factors before the bend.' : i > 2 ? 'Those points are rubble: below 1 and on the flat part.' : 'Factor 1 is clearly worth keeping. Is it the last one?'); } };
+    c.addEventListener('click', go); c.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); go(); } }); });
+}
+function buildRace(el, ctx){
+  el.append(h('h2', { class: 'q' }, 'Parallel analysis: race against chance'), h('p', { class: 'sub' }, 'The computer factor-analysed 2,000 random datasets of the same size (250 people × 6 questions). A real factor must beat chance.'));
+  const pane = h('div', { class: 'panel', style: 'display:grid;gap:12px' }); el.append(pane);
+  const bars = [];
+  for (let i = 0; i < 4; i++){ const a = h('i', { style: 'background:var(--gold);width:0' }), b = h('i', { style: 'background:#b8bcc0;width:0;color:var(--ink)' });
+    pane.append(h('div', { style: 'display:grid;grid-template-columns:72px minmax(0,1fr);gap:10px;align-items:center' }, h('b', null, `F${i + 1}`), h('div', { style: 'display:grid;gap:4px' }, h('div', { class: 'hbar', style: 'height:22px' }, a), h('div', { class: 'hbar', style: 'height:22px' }, b)))); bars.push([a, b, i]); }
+  pane.append(h('div', { class: 'row', style: 'font-size:.85rem;color:var(--muted)' }, h('span', null, h('b', { style: 'color:var(--gold)' }, '■'), ' blue = our data'), h('span', null, h('b', { style: 'color:#b8bcc0' }, '■'), ' grey = random chance')));
+  bars.forEach(([a, b, i]) => later(() => { a.style.width = (EIG[i] / 3.2 * 100) + '%'; a.textContent = EIG[i].toFixed(2); b.style.width = (PA[i] / 3.2 * 100) + '%'; b.textContent = PA[i].toFixed(2); Snd.tick(900 + i * 200); }, 300 + i * 450));
+  later(() => { const st = { q: 'How many factors beat chance?', opts: ['1', '2', '3', '4'], ans: 1, shuffle: false, explain: 'F1 (2.92 vs 1.31) and F2 (1.59 vs 1.17) beat chance; F3 and F4 (0.40) lose to it. Kaiser, the scree plot and parallel analysis all say <b>2</b>, and together the two factors account for 75% of the variance in the initial solution.', hint: 'Compare each blue bar with the grey bar below it.' };
+    const box = h('div', { class: 'opts' }); st.opts.forEach((o, k) => { const b = h('button', { class: 'opt', style: 'text-align:center', onclick: () => { if (k === st.ans){ b.classList.add('ok'); box.querySelectorAll('.opt').forEach(x => x.disabled = true); ctx.good(st.explain, 120); } else { b.classList.add('no'); b.disabled = true; ctx.bad(st.hint); } } }, o); box.append(b); });
+    el.append(h('h3', null, st.q), box); }, 2300);
+}
+function buildDial(el, ctx){
+  el.append(h('h2', { class: 'q' }, 'Rotation dial: line the axes up with the clusters'), h('p', { class: 'sub' }, 'The six questions stay put. Turn the axes until each one runs through a cluster. Watch the simplicity meter: it is what varimax maximises.'));
+  const rot = th => UNROT.map(([a, b]) => [a * Math.cos(th) + b * Math.sin(th), -a * Math.sin(th) + b * Math.cos(th)]);
+  const V = th => { const L = rot(th); let s = 0; for (let k = 0; k < 2; k++){ const q = L.map(r => r[k] * r[k]), m = q.reduce((x, y) => x + y) / 6; s += q.reduce((x, y) => x + (y - m) * (y - m), 0) / 6; } return s; };
+  let vmax = 0, vmin = 1; for (let d = 0; d <= 90; d += 0.25){ const v = V(d * Math.PI / 180); vmax = Math.max(vmax, v); vmin = Math.min(vmin, v); }
+  const W = 360, Hh = 340, ox = 110, oy = 170, sc = 230;
+  const pts = UNROT.map(([a, b], i) => `<circle cx="${ox + a * sc}" cy="${oy - b * sc}" r="8" fill="${i < 3 ? '#2742c9' : '#2c7a57'}" stroke="#f3f3ef" stroke-width="2"/>`).join('');
+  const s = svg(`<line x1="${ox - 100}" y1="${oy}" x2="${W - 10}" y2="${oy}" stroke="#d6d8d2" stroke-dasharray="3 4"/><line x1="${ox}" y1="10" x2="${ox}" y2="${Hh - 10}" stroke="#d6d8d2" stroke-dasharray="3 4"/>
+    <g id="axes"><line id="ax1" stroke="#c8442e" stroke-width="3"/><line id="ax2" stroke="#8c929a" stroke-width="3"/><text id="t1" style="fill:#c8442e;font-weight:700">F1</text><text id="t2" style="fill:#8c929a;font-weight:700">F2</text></g>${pts}`, 'plot', `0 0 ${W} ${Hh}`);
+  const ax1 = s.querySelector('#ax1'), ax2 = s.querySelector('#ax2'), t1 = s.querySelector('#t1'), t2 = s.querySelector('#t2');
+  const inp = h('input', { type: 'range', id: 'rot-dial', min: 0, max: 90, step: 0.5, value: 0, 'aria-label': 'Rotation angle in degrees' });
+  const deg = h('span', { class: 'big', style: 'font-size:2rem' }, '0°'), mi = h('i', { style: 'width:0%' }), pct = h('span', { class: 'mono' });
+  const tb = h('tbody');
+  const table = h('table', { class: 'ltab' }, h('thead', null, h('tr', null, h('th', null, 'Question'), h('th', null, 'F1'), h('th', null, 'F2'))), tb);
+  el.append(h('div', { class: 'grid2' }, h('div', { class: 'panel' }, s), h('div', { class: 'panel', style: 'display:grid;gap:12px' },
+    h('label', { for: 'rot-dial', class: 'eyebrow' }, 'Turn the axes'), inp, h('div', { class: 'row', style: 'justify-content:space-between' }, deg, pct), h('div', { class: 'eyebrow' }, 'Simplicity meter'), h('div', { class: 'meter' }, mi), table,
+    h('p', { class: 'sub', style: 'font-size:.85rem' }, 'Signs are shown as sizes: flipping a whole factor’s sign changes nothing.'))));
+  let locked = false, lastTick = 0;
+  function upd(){ const d = +inp.value, th = d * Math.PI / 180, L = 200;
+    const e1 = [Math.cos(th), -Math.sin(th)], e2 = [Math.sin(th), Math.cos(th)];
+    ax1.setAttribute('x1', ox - e1[0] * 80); ax1.setAttribute('y1', oy - e1[1] * 80); ax1.setAttribute('x2', ox + e1[0] * L); ax1.setAttribute('y2', oy + e1[1] * L);
+    ax2.setAttribute('x1', ox - e2[0] * 80); ax2.setAttribute('y1', oy - e2[1] * 80); ax2.setAttribute('x2', ox + e2[0] * L); ax2.setAttribute('y2', oy + e2[1] * L);
+    t1.setAttribute('x', ox + e1[0] * (L - 10) + 6); t1.setAttribute('y', oy + e1[1] * (L - 10) - 6); t2.setAttribute('x', ox + e2[0] * (L - 10) + 6); t2.setAttribute('y', oy + e2[1] * (L - 10) + 14);
+    const sc2 = (V(th) - vmin) / (vmax - vmin); mi.style.width = (sc2 * 100) + '%'; pct.textContent = Math.round(sc2 * 100) + '% simple'; deg.textContent = d + '°';
+    const Lr = rot(th); tb.innerHTML = Lr.map((r, i) => { const a = Math.abs(r[0]), b = Math.abs(r[1]); return `<tr><td>Q${i + 1}</td><td class="${a >= .4 && a > b ? 'hi' : ''}">${fmt(a)}</td><td class="${b >= .4 && b > a ? 'hi' : ''}">${fmt(b)}</td></tr>`; }).join('');
+    const now = Date.now(); if (now - lastTick > 70){ Snd.tick(500 + sc2 * 1400); lastTick = now; }
+    if (!locked && sc2 >= 0.985){ locked = true; inp.disabled = true; Snd.whoosh(); ctx.good(`Locked in at ${d}° (varimax lands at 44.1°). The questions never moved; only the axes turned. Now Q1–3 load about .8 on F1 and Q4–6 about .8 on F2: <b>simple structure</b>. Each question’s communality is unchanged.`, 150); } }
+  inp.addEventListener('input', upd); upd();
+}
+function buildTrouble(el, ctx){
+  el.append(h('h2', { class: 'q' }, 'Find the troublemaker'), h('p', { class: 'sub' }, 'A new 7-item “Smartphone Habits” scale (N = 220), after rotation. Tap the question that causes a problem.'));
+  const rows = [['Check phone on waking', .81, .06], ['Restless without phone', .77, .13], ['Check phone in lectures', .74, -.01], ['Keep in touch with family', .07, .79], ['Keep up with friends', .02, .76], ['Active in class group chats', .13, .70], ['Use phone late at night', .47, .45]];
+  const box = h('div', { style: 'display:grid;gap:6px' }, h('div', { class: 'rowbtn', style: 'background:none;border:0;cursor:default;color:var(--muted)' }, h('span', null, 'Question'), h('span', null, 'F1'), h('span', null, 'F2')));
+  let done = false;
+  rows.forEach((r, i) => { const b = h('button', { class: 'rowbtn', onclick: () => { if (done) return;
+      if (i === 6){ done = true; b.classList.add('ok'); box.querySelectorAll('button').forEach(x => x.disabled = true); ctx.good('Q7 loads .47 on F1 <b>and</b> .45 on F2: a cross-loading (.32+ on two factors). It doesn’t separate the factors, so reword it or drop it and re-run.', 120); }
+      else { b.classList.add('no'); setTimeout(() => b.classList.remove('no'), 450); ctx.bad('That question loads strongly on just one factor, which is good. Look for one that loads .32 or more on BOTH.'); } } },
+    h('span', null, `Q${i + 1}  ${r[0]}`), h('span', null, fmt(r[1])), h('span', null, fmt(r[2]))); box.append(b); });
+  el.append(box);
+}
+function diagram(mode){
+  const iy = [30, 62, 94, 126, 158, 190]; let m = '';
+  const f1 = 62, f2 = 158;
+  m += `<ellipse cx="55" cy="${f1}" rx="38" ry="22" fill="#2742c9"/><text x="55" y="${f1 + 4}" text-anchor="middle" style="fill:#ffffff;font-weight:700">F1</text>`;
+  m += `<ellipse cx="55" cy="${f2}" rx="38" ry="22" fill="#2c7a57"/><text x="55" y="${f2 + 4}" text-anchor="middle" style="fill:#f3f3ef;font-weight:700">F2</text>`;
+  iy.forEach((y, i) => { m += `<rect x="190" y="${y - 11}" width="70" height="22" rx="4" fill="#f3f3ef" stroke="#9a9ea3"/><text x="225" y="${y + 4}" text-anchor="middle">Q${i + 1}</text>`;
+    m += `<line x1="93" y1="${i < 3 ? f1 : f2}" x2="188" y2="${y}" stroke="${i < 3 ? '#2742c9' : '#2c7a57'}" stroke-width="2"/>`;
+    if (mode === 'efa') m += `<line x1="93" y1="${i < 3 ? f2 : f1}" x2="188" y2="${y}" stroke="#9a9ea3" stroke-width="1" stroke-dasharray="3 3"/>`; });
+  if (mode === 'cfa') m += `<path d="M30 ${f1 + 22} Q10 ${(f1 + f2) / 2} 30 ${f2 - 22}" fill="none" stroke="#16191c" stroke-width="1.5"/><text x="8" y="${(f1 + f2) / 2 + 4}" style="fill:#16191c">r</text>`;
+  return svg(m, 'plot', '0 0 270 210');
+}
+function buildWhichCFA(el, ctx){
+  el.append(h('h2', { class: 'q' }, 'Which diagram is a confirmatory factor analysis?'), h('p', { class: 'sub' }, 'One lets the data decide every link. The other draws the arrows in advance and fixes the rest at zero.'));
+  const order = Math.random() < 0.5 ? ['efa', 'cfa'] : ['cfa', 'efa']; const row = h('div', { class: 'grid2' }); let done = false;
+  order.forEach(mode => { const b = h('button', { class: 'diag', 'aria-label': 'Diagram ' + (order.indexOf(mode) + 1), onclick: () => { if (done) return;
+      if (mode === 'cfa'){ done = true; b.classList.add('ok'); ctx.good('This is CFA: you specify which questions belong to which factor (6 links), the other 6 are fixed at zero, and the two factors may correlate (r). EFA, on the other side, estimates all 12 links freely.', 120); }
+      else { b.classList.add('no'); setTimeout(() => b.classList.remove('no'), 450); ctx.bad('Here every question connects to every factor (the dashed links). The data decide: that is exploratory.'); } } }, diagram(mode)); row.append(b); });
+  el.append(row);
+}
+function buildFit(el, ctx){
+  el.append(h('h2', { class: 'q' }, 'Two models face the data. Which one fits?'), h('p', { class: 'sub' }, 'CFI: want ≥ .95 (near 1). RMSEA: want ≤ .06 (near 0). The dashed line marks the cut-off.'));
+  const mk = (label, vals, cut, max, high) => { const w = h('div', { style: 'display:grid;gap:6px' }, h('b', null, label));
+    vals.forEach(([n, v]) => { const good = high ? v >= cut : v <= cut, bar = h('i', { style: `width:0;background:${good ? 'var(--teal)' : 'var(--coral)'}` });
+      const wrap = h('div', { style: 'position:relative' }, h('div', { class: 'hbar', style: 'height:26px' }, bar), h('div', { style: `position:absolute;top:-4px;bottom:-4px;left:${cut / max * 100}%;border-left:2px dashed var(--ink)` }));
+      w.append(h('div', { style: 'display:grid;grid-template-columns:96px minmax(0,1fr) 48px;gap:8px;align-items:center' }, h('span', null, n), wrap, h('span', { class: 'mono' }, v.toFixed(2))));
+      later(() => { bar.style.width = Math.max(v / max * 100, 1) + '%'; Snd.tick(); }, 300); });
+    return w; };
+  el.append(h('div', { class: 'panel', style: 'display:grid;gap:16px' }, mk('CFI', [['Model A', .61], ['Model B', 1.0]], .95, 1, true), mk('RMSEA', [['Model A', .32], ['Model B', .0]], .06, .4, false),
+    h('p', { class: 'sub', style: 'font-size:.85rem' }, 'Model A: one factor. Model B: two correlated factors.')));
+  const st = { opts: ['Model A (one factor)', 'Model B (two correlated factors)', 'Both fit', 'Neither fits'], ans: 1 };
+  const box = h('div', { class: 'opts' }); st.opts.forEach((o, k) => { const b = h('button', { class: 'opt', onclick: () => { if (k === 1){ b.classList.add('ok'); box.querySelectorAll('.opt').forEach(x => x.disabled = true); ctx.good('Model B passes both: CFI 1.00 and RMSEA .00. Model A fails badly (CFI .61, RMSEA .32). CFA confirms two factors, which correlate .35.', 120); } else { b.classList.add('no'); b.disabled = true; ctx.bad('Check which model’s bars are green (pass) on BOTH indices.'); } } }, o); box.append(b); });
+  el.append(box);
+}
+function buildBoss(el, ctx){
+  const steps = ['Check the data (N, correlations)', 'Bartlett’s test and KMO', 'Extract factors (PAF or ML)', 'Decide how many to keep', 'Rotate the factors', 'Name the factors and score students', 'Confirm with CFA on a new sample', 'Report it in APA style'];
+  el.append(h('h2', { class: 'q' }, 'Assemble the full analysis'), h('p', { class: 'sub' }, 'Tap the steps in the order a researcher should do them. Wrong taps cost you a star.'));
+  const slots = h('div', { class: 'slots' }); steps.forEach((_, i) => slots.append(h('div', { class: 'slot' }, h('b', null, i + 1), h('span', null, '…'))));
+  const pool = h('div', { class: 'pool' }); let k = 0;
+  steps.map((s, i) => [s, i]).sort(() => Math.random() - 0.5).forEach(([s, i]) => { const b = h('button', { class: 'card-step', onclick: () => {
+      if (i === k){ const sl = slots.children[k]; sl.classList.add('filled'); sl.querySelector('span').textContent = s; b.remove(); Snd.star(k % 4); k++;
+        if (k === steps.length) later(() => ctx.good('You assembled the whole procedure: check, test, extract, retain, rotate, interpret, confirm, report. That is factor analysis from start to finish.', 250), 400); }
+      else { b.classList.add('no'); setTimeout(() => b.classList.remove('no'), 450); Snd.no(); ctx.miss(); toast('Not yet: what comes before that?'); } } }, s); pool.append(b); });
+  el.append(slots, h('span', { class: 'eyebrow' }, 'Steps to place'), pool);
+}
+
+// ---------- missions ----------
+const LV = [
+  { id: 'm1', title: 'Spot the Constellations', concepts: ['Correlation matrix', 'Latent factor'], recap: ['Factor analysis starts from the <b>correlation matrix</b> and looks for blocks of questions that move together.', 'A <b>factor</b> (latent variable) is a hidden cause shared by several questions. It is inferred, never measured directly.'], steps: [
+    { kind: 'learn', title: 'Six questions, one sky', body: '<p>250 students rated six statements from 1 (never) to 5 (always): <b>Q1</b> I worry about failing my exams, <b>Q2</b> I feel nervous before a test, <b>Q3</b> my mind goes blank in the exam hall, <b>Q4</b> I make a study timetable, <b>Q5</b> I revise regularly, <b>Q6</b> I submit assignments on time.</p><p>Six questions make 15 correlations. Factor analysis asks whether a few <b>hidden dimensions</b> can explain them all.</p>' },
+    { kind: 'custom', build: buildGroups },
+    { kind: 'quiz', q: 'So what is a factor?', opts: ['A question on the scale', 'A hidden variable that several questions share', 'The average of all the questions', 'Any correlation above .60'], ans: 1, explain: 'A factor is a <b>latent variable</b>. We cannot put a ruler on “test anxiety”, but because Q1–Q3 rise and fall together we infer something shared is driving them.', hint: 'Think about what makes Q1–Q3 move together.' }] },
+  { id: 'm2', title: 'Loading Lab', concepts: ['Factor loading', 'Squared loading'], recap: ['A <b>loading</b> is the correlation between a question and a factor (−1 to +1).', 'Square it to get the share explained: .82² = .67, so 67%.', '≥ .70 strong, .40–.69 belongs, < .40 weak. The sign only gives direction.'], steps: [
+    { kind: 'learn', title: 'A loading is a correlation', body: '<p>A <b>loading</b> tells you how strongly a question reflects a factor. It is just the correlation <i>r</i> you already know, between the question and the factor.</p><p>Square it and you get the share of the question the factor explains. Drag the slider and watch.</p>', build: loadingSlider },
+    { kind: 'quiz', q: 'Q1 loads .82 on Factor A. What share of Q1 does Factor A explain?', visual: () => h('div', { class: 'big', style: 'color:var(--gold)' }, '.82'), opts: ['82%', '67%', '41%', '18%'], ans: 1, explain: '.82 × .82 = .67, so Factor A explains <b>67%</b> of the variation in Q1. A loading always has to be squared to give variance explained.', hints: { 0: 'Close, but a loading is a correlation; you need to square it.', 2: 'You halved it. Square it instead.', 3: 'That is 1 − .82. Square the loading instead.' } },
+    { kind: 'custom', build: buildQuickfire }] },
+  { id: 'm3', title: 'Communality Forge', concepts: ['Communality h²', 'Uniqueness'], recap: ['<b>Communality</b> (h²) = sum of a question’s squared loadings across all factors: the share the factors explain.', '<b>Uniqueness</b> = 1 − h²: the question’s own content plus error.', 'Questions with h² below about .40 are weakly explained.'], steps: [
+    { kind: 'learn', title: 'Forge a communality', body: '<p>A question can load on more than one factor. Add up its squared loadings <b>across</b> all factors and you get its <b>communality</b>, written h².</p>', build: communalityVis },
+    { kind: 'quiz', q: 'Q4 loads .14 on Factor A and .80 on Factor B. What is its communality?', visual: () => h('div', { class: 'row mono', style: 'font-size:1.2rem' }, h('span', { class: 'pill', style: 'background:var(--gold);color:var(--sky)' }, 'A: .14'), h('span', { class: 'pill', style: 'background:var(--teal);color:var(--sky)' }, 'B: .80')), opts: ['.94', '.66', '.80', '.64'], ans: 1, explain: '.14² + .80² = .02 + .64 = <b>.66</b>. The two factors explain 66% of Q4.', hints: { 0: 'You added the loadings. Square them first, then add.', 2: 'That is just one loading. Square both and add.', 3: 'Close: you squared .80 but forgot Factor A’s .14².' } },
+    { kind: 'quiz', q: 'And Q4’s uniqueness?', opts: ['.34', '.66', '.20', '.86'], ans: 0, explain: '1 − .66 = <b>.34</b>: the part of Q4 that is its own wording and measurement error, shared with no factor.', hint: 'Uniqueness = 1 − communality.' },
+    { kind: 'quiz', q: 'Which question is explained least well by the factors?', visual: h2Bars, opts: ['Q1', 'Q3', 'Q4', 'Q6'], ans: 1, explain: 'Q3 (“mind goes blank”) has the lowest communality, <b>.57</b>. Still fine: worry starts when h² drops below about .40.', hint: 'Find the shortest bar.' }] },
+  { id: 'm4', title: 'Eigenvalue Tower', concepts: ['Eigenvalue', 'Variance explained'], recap: ['Each question brings 1 unit of variance; six questions = 6 units.', 'An <b>eigenvalue</b> = sum of squared loadings <b>down</b> one factor: the variance it explains. Factor 1: 2.92 (48.6%).', 'All six eigenvalues add up to 6. Factor 2 takes 1.59, not 6 − 2.92.'], steps: [
+    { kind: 'learn', title: 'Variance is counted in “questions’ worth”', body: '<p>Every standardised question brings exactly <b>1 unit</b> of variance, so our six questions hold <b>6 units</b>.</p><p>An <b>eigenvalue</b> says how many of those units one factor explains. Communality adds squared loadings across a question; the eigenvalue adds them down a factor.</p>' },
+    { kind: 'custom', build: buildTower },
+    { kind: 'quiz', q: 'Factor 1 explains 2.92 units. How much does Factor 2 explain?', opts: ['6 − 2.92 = 3.08', '1.59', 'Exactly 1', '2.92 again'], ans: 1, explain: 'Factor 2 explains <b>1.59</b>. The leftover 3.08 is shared among factors 2 to 6 (1.59, .40, .40, .36, .33). Factor 2 just takes the biggest piece.', hint: 'Each factor has its own eigenvalue. Factor 2 takes the biggest share of what is left, not all of it.', hints: { 0: 'Tempting! But the leftover 3.08 is shared by ALL the remaining factors, not just Factor 2.' } },
+    { kind: 'quiz', q: 'Add up all six eigenvalues of our six questions. What do you get?', opts: ['1', '2.92', '4.51', '6'], ans: 3, explain: 'Always the number of questions: <b>6</b>. 2.92 + 1.59 + .40 + .40 + .36 + .33 = 6.00.', hint: 'How many units of variance did the six questions bring?' }] },
+  { id: 'm5', title: 'The Gatekeeper', concepts: ['Bartlett’s sphericity', 'KMO'], recap: ['<b>Bartlett’s test of sphericity</b> asks whether the questions correlate at all. You want it significant.', 'Its name comes from the cloud of scores: uncorrelated = round (a sphere), correlated = stretched.', '<b>KMO</b> (0–1) asks whether the correlation is mainly shared. Want ≥ .60; below .50, stop.', 'Don’t confuse it with Mauchly’s sphericity in ANOVA, where you want non-significant.'], steps: [
+    { kind: 'learn', title: 'Why “sphericity”?', body: '<p>Plot students’ scores on two questions. If the questions are unrelated, the cloud is <b>round</b>, a sphere, with nothing to find. If they correlate, it <b>stretches</b>.</p><p><b>Bartlett’s test</b> asks: is our cloud still a sphere? <b>KMO</b> then asks whether the correlation is mainly shared by many questions.</p>', build: el => el.append(h('div', { class: 'clouds' }, h('div', { class: 'cloud' }, cloudCanvas(false), h('b', null, 'Uncorrelated: sphere')), h('div', { class: 'cloud' }, cloudCanvas(true), h('b', null, 'Correlated: stretched')))) },
+    { kind: 'custom', build: buildGate },
+    { kind: 'quiz', q: 'In factor analysis, you hope Bartlett’s test of sphericity is…', opts: ['Significant (p < .05)', 'Non-significant (p > .05)', 'Exactly p = .05', 'It doesn’t matter'], ans: 0, explain: '<b>Significant</b>: the correlation matrix is not a sphere, so there is structure to factor. Careful: in repeated-measures ANOVA, <i>Mauchly’s</i> sphericity test is the opposite, where you want it non-significant.', hint: 'Factor analysis needs correlations to work with. Which result says they exist?', hints: { 1: 'That is what you want for Mauchly’s test in ANOVA, a different test.' } }] },
+  { id: 'm6', title: 'Wring the Towel', concepts: ['Factor extraction', 'PCA vs PAF'], recap: ['<b>Extraction</b> pulls factors out one at a time; each takes the most of the remaining variance.', 'There are always as many factors as questions; the eigenvalues add up to the total.', '<b>PCA</b> analyses all variance (1s on the diagonal); <b>PAF</b> analyses only shared variance (communalities on the diagonal), the usual choice for constructs.'], steps: [
+    { kind: 'custom', build: buildWring },
+    { kind: 'quiz', q: 'You want to measure a hidden construct, test anxiety. Which method puts communalities on the diagonal and analyses only shared variance?', visual: () => h('div', { class: 'grid2' }, h('div', { class: 'panel mono', html: '<div class="eyebrow">Method X</div><div>1.00 &nbsp;.66 &nbsp;.63</div><div>&nbsp;.66 1.00 &nbsp;.60</div><div>&nbsp;.63 &nbsp;.60 1.00</div>' }), h('div', { class: 'panel mono', html: '<div class="eyebrow">Method Y</div><div><span class="hi">.69</span> &nbsp;.66 &nbsp;.63</div><div>.66 &nbsp;<span class="hi">.64</span> &nbsp;.60</div><div>.63 &nbsp;.60 &nbsp;<span class="hi">.57</span></div>' })), opts: ['Method X: principal components (PCA)', 'Method Y: principal axis factoring (PAF)'], ans: 1, shuffle: false, explain: '<b>PAF</b> replaces the 1s with communalities, so it explains only what questions share, which is what a construct is. PCA explains everything, error included, and is best for pure data reduction. Many reports say “factor analysis” but actually ran PCA.', hint: 'Which diagonal holds the communalities from Mission 3?' }] },
+  { id: 'm7', title: 'Scree Summit', concepts: ['Kaiser rule', 'Scree plot', 'Parallel analysis'], recap: ['<b>Kaiser</b>: keep factors with eigenvalue > 1 (worth more than one question). It often keeps too many.', '<b>Scree plot</b>: keep the factors before the elbow.', '<b>Parallel analysis</b>: keep factors that beat random data. The most trusted rule.', 'All three said 2 factors, explaining 75% of the variance (initial eigenvalues).'], steps: [
+    { kind: 'learn', title: 'Six factors came out. Which do we keep?', body: '<p>Keeping all six would just re-describe the six questions. <b>Retention</b> decides where real structure ends and noise begins.</p><p><b>Kaiser’s rule</b>: keep factors with an eigenvalue above 1, because anything less explains less than a single question.</p>' },
+    { kind: 'custom', build: buildScree },
+    { kind: 'custom', build: buildRace }] },
+  { id: 'm8', title: 'Rotation Dial', concepts: ['Rotation', 'Simple structure', 'Orthogonal vs oblique'], recap: ['Straight after extraction, every question loads on Factor 1 and Factor 2 is bipolar: hard to read.', '<b>Rotation</b> turns the axes (not the data) until each runs through a cluster: <b>simple structure</b>.', 'Rotation changes how variance is split between factors, never the total or any communality.', '<b>Orthogonal</b> (varimax) keeps factors uncorrelated; <b>oblique</b> (promax, oblimin) lets them correlate. Ours correlate .35 > .32, so oblique.'], steps: [
+    { kind: 'learn', title: 'The first answer is hard to read', body: '<p>Straight after extraction, every question loads about .6–.7 on Factor 1, and Factor 2 is <b>+</b> for Q1–Q3 but <b>−</b> for Q4–Q6. Extraction maximises variance, not readability.</p><p><b>Rotation</b> re-expresses the same solution so each question loads strongly on one factor and weakly on the other.</p>', build: el => { const t = h('table', { class: 'ltab' }, h('thead', null, h('tr', null, h('th', null, 'Question'), h('th', null, 'F1'), h('th', null, 'F2')))); const b = h('tbody'); UNROT.forEach((r, i) => b.append(h('tr', null, h('td', null, `Q${i + 1} ${Q[i]}`), h('td', null, fmt(r[0])), h('td', { style: `color:${r[1] < 0 ? 'var(--coral)' : 'var(--ink)'}` }, fmt(r[1]))))); t.append(b); el.append(h('div', { class: 'panel' }, t)); } },
+    { kind: 'custom', build: buildDial },
+    { kind: 'quiz', q: 'What does rotation change?', opts: ['The total variance explained', 'Each question’s communality', 'How the variance is split between the factors', 'The students’ answers'], ans: 2, explain: 'Rotation only <b>redistributes</b> variance between factors (2.55 / 1.22 becomes 1.91 / 1.86). The total (3.77, i.e. 63% after PAF) and every communality stay the same, like walking around a statue.', hint: 'The data never move. What can change by turning the axes?' },
+    { kind: 'quiz', q: 'An oblique rotation shows our two factors correlate at .35. Which rotation should we report?', visual: () => h('div', { class: 'panel', style: 'display:grid;gap:6px' }, h('div', { class: 'gauge', style: 'background:linear-gradient(90deg,#d6d8d2 0 40%,var(--teal) 40%)' }, h('b', { style: 'left:43.75%' }, 'φ = .35')), h('div', { class: 'gscale', style: 'position:relative' }, h('span', null, '0'), h('span', { style: 'position:absolute;left:40%;transform:translateX(-50%)' }, 'cut-off .32'), h('span', null, '.80'))), opts: ['Orthogonal (varimax)', 'Oblique (promax / oblimin)'], ans: 1, shuffle: false, explain: 'The factors correlate above about <b>.32</b> (Tabachnick & Fidell’s rule), so report the <b>oblique</b> solution. Psychological traits usually do correlate.', hint: 'Compare .35 with the .32 cut-off.' }] },
+  { id: 'm9', title: 'Name the Stars', concepts: ['Interpreting loadings', 'Cross-loadings', 'Factor scores', 'Reification'], recap: ['A question belongs where it loads ≥ .40; name the factor from what its top questions share.', 'A <b>cross-loading</b> (.32+ on two factors) is a problem question.', 'Score students by adding up each factor’s questions (or weighted factor scores).', '<b>Reification trap</b>: a named factor summarises correlations; it does not prove the thing exists.'], steps: [
+    { kind: 'quiz', q: 'Factor A is made of Q1 worry, Q2 nervous, Q3 mind goes blank. Name it.', visual: () => { const t = h('table', { class: 'ltab' }, h('thead', null, h('tr', null, h('th', null, 'Question'), h('th', null, 'A'), h('th', null, 'B')))); const b = h('tbody'); ROT.forEach((r, i) => b.append(h('tr', null, h('td', null, `Q${i + 1} ${Q[i]}`), h('td', { class: r[0] >= .4 ? 'hi' : '' }, fmt(r[0])), h('td', { class: r[1] >= .4 ? 'hi' : '' }, fmt(r[1]))))); t.append(b); return h('div', { class: 'panel' }, t); }, opts: ['Study discipline', 'Test anxiety', 'General intelligence', 'Exam performance'], ans: 1, explain: 'Worry, nervousness and blanking out share <b>test anxiety</b>. Factor B (timetable, revising, on time) is study discipline.', hint: 'What do worry, nervousness and blanking out have in common?' },
+    { kind: 'custom', build: buildTrouble },
+    { kind: 'quiz', q: 'A student answers 4, 5 and 4 on Q1–Q3. What is their Test Anxiety sum score?', opts: ['4.3', '13', '5', '9'], ans: 1, shuffle: false, explain: 'Add the factor’s questions: 4 + 5 + 4 = <b>13</b> out of 15 (an average of 4.3 per question), so this student is high on test anxiety. Reporting the mean (4.33) is equally valid as long as you say which you used; software can also compute weighted factor scores.', hint: 'Add the three answers.', hints: { 0: 'That is the average per question. Here we want the sum score.' } },
+    { kind: 'quiz', q: 'We named Factor A “Test Anxiety”. What has the analysis actually shown?', opts: ['That test anxiety is a real thing in the brain', 'That Q1–Q3 share variance, which we chose to call test anxiety', 'That anxiety causes poor marks', 'That the scale is valid'], ans: 1, explain: 'The maths found a cluster; <b>we</b> supplied the name. Treating the label as proof that the thing exists is the <b>reification trap</b>. Validity needs further evidence.', hint: 'Who chose the name: the maths or the researcher?' }] },
+  { id: 'm10', title: 'Explore or Confirm', concepts: ['EFA vs CFA', 'Fit indices'], recap: ['<b>EFA</b> asks what structure is in the data: every question may load on every factor.', '<b>CFA</b> asks whether a stated structure fits: you draw the links in advance.', 'Fit: CFI ≥ .95, RMSEA ≤ .06 (also TLI ≥ .95, SRMR ≤ .08).', 'Golden rule: explore on one sample, confirm on another.'], steps: [
+    { kind: 'custom', build: buildWhichCFA },
+    { kind: 'custom', build: buildFit },
+    { kind: 'quiz', q: 'You ran an EFA on 250 students. Where should you run the CFA?', opts: ['On the same 250 students', 'On a new sample', 'On the 6 strongest students only', 'CFA doesn’t need data'], ans: 1, explain: 'On a <b>new sample</b>. Confirming on the same data only confirms itself. A common Indian example: adapting a Western scale into Hindi, then running CFA on a fresh Indian sample.', hint: 'Can data you explored also be independent proof?' }] },
+  { id: 'm11', title: 'The Grand Constellation', boss: true, concepts: ['The whole procedure'], recap: ['Check data → Bartlett & KMO → extract → retain → rotate → name & score → confirm with CFA → report.', 'Our exam questions: 2 factors (test anxiety, study discipline), 75% of variance in the initial solution, oblique rotation (r = .35).'], steps: [
+    { kind: 'custom', build: buildBoss }] }
+];
+
+// ---------- boot ----------
+function start(data){ load(); if (data && data.S) Object.assign(S, data.S); muteIcon(); updateStats(); renderMap(); }
+window.claude?.hot?.snapshot?.(() => ({ S }));
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+</script>
+</body>
+</html>
